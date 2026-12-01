@@ -641,9 +641,6 @@ button { font: inherit; color: inherit; }
 
 /* keep the layout still: always reserve the scrollbar, and give the guide text a steady height */
 html { scrollbar-gutter: stable; }
-.guide-text { display: grid; }
-.guide-text > span { grid-area: 1 / 1; }
-.guide-text > .sizer { visibility: hidden; pointer-events: none; user-select: none; }
 
 /* status sits at the top of the sidebar; New game lives in the header */
 .side-col .status { min-width: 0; width: 100%; flex: none; }
@@ -687,4 +684,22 @@ html { scrollbar-gutter: stable; }
     .chip.is-empty { background-image: none !important; }
     .chip .count { right: 2px; bottom: 2px; min-width: 22px; height: 22px; line-height: 22px; border-radius: 11px; font-size: 12px; }
     .captures { flex: none; }
+}
+
+/* ---------- guide: icon floats top left and the text wraps under it ---------- */
+.guide { display: block; position: relative; padding: 12px 44px 12px 14px; }
+.guide::after { content: ""; display: block; clear: both; }
+.guide-icon { float: left; width: 26px; height: 26px; margin: 0 10px 2px 0; font-size: 15px; }
+.guide-main { display: block; }
+.guide-label { line-height: 26px; }
+.guide-text { display: block; margin-top: 2px; }
+.guide-close { position: absolute; top: 10px; right: 10px; }
+.guide-facts { clear: both; gap: 6px; margin-top: 10px; }
+.guide-facts span { font-size: 12px; padding: 3px 10px; white-space: nowrap; font-weight: 600; color: var(--ink); background: var(--soft); }
+.guide-facts span.off { color: var(--muted); background: transparent; box-shadow: inset 0 0 0 1px var(--line); font-weight: 400; opacity: .7; }
+.guide-facts span.warn { background: var(--warn-soft); color: var(--warn-ink); }
+@media (max-width: 520px) {
+    .guide { padding: 10px 40px 12px 12px; }
+    .guide-facts { gap: 5px; margin-top: 8px; }
+    .guide-facts span { font-size: 11px; padding: 2px 8px; }
 }

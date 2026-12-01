@@ -497,38 +497,43 @@
       label += ': king deadline';
       text = 'This is your 20th turn, so your king must land now. Tap the king in your hand and pick a highlighted square. ' +
         'Squares ' + oppName() + ' attacks are not allowed.';
-      fact('King only', 'warn');
+      fact('King drop', 'warn');
+      fact('Other drops', 'off');
+      fact('Board moves', 'off');
     } else if (turns < F.PAWN_PHASE_TURNS) {
       label += ' of ' + F.PAWN_PHASE_TURNS + ': pawn phase';
       text = 'Drop a pawn. Tap a pawn in your hand, then tap any empty square in your half (' + halfText(me) + '). ' +
         'Other pieces and board moves unlock on turn ' + (F.PAWN_PHASE_TURNS + 1) + '.';
-      fact('Pawn drops only');
-      fact('Board moves locked', 'off');
+      fact('Pawn drops');
+      fact('Other drops', 'off');
+      fact('Board moves', 'off');
       fact('Your half: ' + halfText(me));
     } else if (check) {
       kind = 'warn';
       label += ': check';
       text = 'Your king is in check. Get out of it by moving the king, capturing the attacker, moving a piece in the way, ' +
         'or dropping a piece from your hand to block.';
-      fact('Every move must end the check', 'warn');
+      fact('Must end the check', 'warn');
+      fact('Drops');
+      fact('Board moves');
     } else {
       label += ': open play';
       text = 'Either move a piece on the board, or drop a piece from your hand onto an empty square in your half (' + halfText(me) + '). ' +
         'Tap a piece to see where it can go.';
-      fact('Move a piece');
-      fact('or drop from hand');
+      fact('Drops');
+      fact('Board moves');
     }
 
     if (kingInHand && !F.mustDropKing(st, me)) {
       if (turns >= F.PAWN_PHASE_TURNS) {
-        fact('King in hand: must land within ' + kingLeft + ' turns', kingLeft <= 4 ? 'warn' : '');
+        fact('King lands in ' + kingLeft + ' turns', kingLeft <= 4 ? 'warn' : '');
         if (kingLeft <= 4 && kind !== 'warn') text += ' Your king is still in hand. Find it a safe square soon: if no square is safe on turn 20, you lose.';
       } else {
-        fact('King must land by turn ' + F.KING_DEADLINE);
+        fact('King by turn ' + F.KING_DEADLINE);
       }
     }
     var oppKing = st.king[F.idx(-me)] < 0;
-    if (turns >= F.PAWN_PHASE_TURNS && oppKing) fact(OppName() + "'s king is not placed yet, so you can't check it");
+    if (turns >= F.PAWN_PHASE_TURNS && oppKing) fact(isOnline() ? "Friend's king not placed" : "Computer's king not placed");
     // a piece or hand piece is selected: only the sentence changes, so the panel keeps its size
     var baseText = text;
     if (ui.sel) {
@@ -567,27 +572,19 @@
     box.classList.toggle('is-warn', g.kind === 'warn');
     box.classList.toggle('is-wait', g.kind === 'wait');
     $('guideLabel').textContent = g.label;
-    // the visible sentence sits on top of invisible copies of the longest sentences this turn can show,
-    // so selecting a piece never changes the panel's height and the board never moves
+    // reserve the height of the longest sentence this turn can show, measured in place,
+    // so selecting a piece or the opponent's turn never changes the panel's height
     var gt = $('guideText');
-    gt.innerHTML = '';
     if (g.kind !== 'wait') ui.lastBase = g.baseText;
-    var me = game.human, longest = [
-      g.baseText || '',
+    var me = game.human;
+    ui.guideCandidates = [
+      g.text, g.baseText || '',
       g.kind === 'wait' && !game.result ? (ui.lastBase || '') : '',
       'Tap a highlighted square in your half (' + halfText(me) + ') to drop the knight. You can also drag it there. 32 squares available. Tap the piece again to cancel.',
       'Tap a highlighted square to move your bishop, or drag it there. Rings mark captures. Tap the piece again to cancel. Reaching the far rank promotes it.'
     ];
-    var shown = document.createElement('span');
-    shown.textContent = g.text;
-    gt.appendChild(shown);
-    longest.forEach(function (t) {
-      var sz = document.createElement('span');
-      sz.className = 'sizer';
-      sz.setAttribute('aria-hidden', 'true');
-      sz.textContent = t;
-      gt.appendChild(sz);
-    });
+    ui.guideText = g.text;
+    sizeGuideText();
     // while the opponent moves, keep showing your own tags so the panel keeps its height
     if (g.kind === 'wait' && !game.result && ui.lastFacts) g.facts = ui.lastFacts;
     else if (g.kind !== 'wait') ui.lastFacts = g.facts;
@@ -600,6 +597,25 @@
       facts.appendChild(sp);
     });
   }
+
+  function sizeGuideText() {
+    var gt = $('guideText');
+    if (!ui.guideCandidates || $('guide').hidden) { gt.textContent = ui.guideText || ''; return; }
+    gt.style.minHeight = '';
+    var max = 0;
+    ui.guideCandidates.forEach(function (t) {
+      if (!t) return;
+      gt.textContent = t;
+      max = Math.max(max, gt.offsetHeight);
+    });
+    gt.textContent = ui.guideText;
+    gt.style.minHeight = max + 'px';
+  }
+  var resizeTimer = 0;
+  window.addEventListener('resize', function () {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(sizeGuideText, 100);
+  });
 
   function setGuide(hidden) {
     settings.guideHidden = hidden;
