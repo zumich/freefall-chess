@@ -432,6 +432,7 @@ button { font: inherit; color: inherit; }
 .guide-text { margin: 2px 0 0; font-size: 15px; line-height: 1.45; }
 .guide-facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .guide-facts:empty { display: none; }
+.guide-facts { align-content: flex-start; }
 .guide-facts span { font-size: 12px; background: var(--soft); border-radius: 999px; padding: 3px 10px; }
 .guide-facts span.off { color: var(--muted); background: var(--off); }
 .guide-facts span.warn { background: var(--warn-soft); color: var(--warn-ink); font-weight: 700; }
@@ -678,7 +679,7 @@ html { scrollbar-gutter: stable; }
         background-size: contain;
         background-origin: content-box;
         background-clip: border-box;
-        padding: 6%;
+        padding: 2px;
     }
     .chip.is-empty { opacity: .35; background-color: transparent; outline: 2px dashed var(--line); outline-offset: -2px; }
     .chip.is-empty { background-image: none !important; }
@@ -702,4 +703,38 @@ html { scrollbar-gutter: stable; }
     .guide { padding: 10px 40px 12px 12px; }
     .guide-facts { gap: 5px; margin-top: 8px; }
     .guide-facts span { font-size: 11px; padding: 2px 8px; }
+}
+
+/* ---------- phones: the hand fills the box edge to edge, one row of six square tiles ---------- */
+@media (max-width: 900px) {
+    .strip-body { flex-direction: column; align-items: stretch; gap: 6px; }
+    .reserve { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; width: 100%; }
+    .chip {
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        background-size: contain;
+        background-origin: content-box;
+        padding: 2px;
+        border-radius: 8px;
+    }
+    .chip .count { right: 1px; bottom: 1px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; font-size: 12px; }
+    .captures { max-width: none; justify-content: flex-start; align-self: flex-start; }
+}
+@media (max-width: 900px) {
+    /* name and captured pieces share the top line, the hand fills the row below;
+       a capture never adds a row, so the board never moves */
+    .strip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "name caps" "res res"; align-items: center; column-gap: 10px; row-gap: 6px; }
+    .strip-head, .strip-body { display: contents; }
+    .strip-name { grid-area: name; }
+    .strip-phase { display: none; }
+    .reserve { grid-area: res; }
+    .captures { grid-area: caps; justify-self: end; flex-wrap: nowrap; overflow: hidden; max-width: 100%; min-height: 24px; padding: 1px 4px 1px 10px; }
+    .captures span { flex: none; width: 20px; height: 20px; }
+    .captures .adv { font-size: 12px; padding: 0 7px; }
+}
+@media (max-width: 900px) {
+    /* the name line is a fixed height, so the captures pill appearing never makes it taller */
+    .strip { grid-template-rows: 28px auto; }
+    .captures { height: 26px; min-height: 0; box-sizing: border-box; }
 }

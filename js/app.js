@@ -82,7 +82,7 @@
     game.keys.push(F.positionKey(game.st));
     (moves || []).forEach(function (m) { applyMove(m); });
     refresh();
-    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null;
+    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0;
     showScreen('game');
     buildBoard();
     render();
@@ -596,6 +596,7 @@
       if (f.cls) sp.className = f.cls;
       facts.appendChild(sp);
     });
+    sizeGuideFacts();
   }
 
   function sizeGuideText() {
@@ -606,15 +607,24 @@
     ui.guideCandidates.forEach(function (t) {
       if (!t) return;
       gt.textContent = t;
-      max = Math.max(max, gt.offsetHeight);
+      max = Math.max(max, gt.getBoundingClientRect().height);
     });
     gt.textContent = ui.guideText;
-    gt.style.minHeight = max + 'px';
+    gt.style.minHeight = Math.ceil(max) + 'px';
+  }
+  // the tag row keeps the tallest height it has reached this game, so a tag going away never moves the board
+  function sizeGuideFacts() {
+    var f = $('guideFacts');
+    if ($('guide').hidden) return;
+    f.style.minHeight = '';
+    var h = f.getBoundingClientRect().height;
+    ui.factsMin = Math.max(ui.factsMin || 0, Math.ceil(h));
+    f.style.minHeight = ui.factsMin + 'px';
   }
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(sizeGuideText, 100);
+    resizeTimer = setTimeout(function () { ui.factsMin = 0; sizeGuideText(); sizeGuideFacts(); }, 100);
   });
 
   function setGuide(hidden) {
