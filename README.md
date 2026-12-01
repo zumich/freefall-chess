@@ -23,7 +23,7 @@ Plain HTML, CSS and JavaScript, plus one PHP file for online games. No build ste
 * `main` deploys to the live site.
 
 Work goes to `staging` first. When it checks out, merge `staging` into `main`.
-Deploys run from `.github/workflows/deploy.yml`.
+Deploys run from `.github/workflows/deploy.yml` (needs the repo secrets CLOUDWAYS_EMAIL and CLOUDWAYS_API_KEY).
 
 ## Running locally
 
