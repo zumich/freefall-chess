@@ -12,10 +12,16 @@
   var MATE = 100000, INF = 1000000;
   var TIMEOUT = {};
 
+  /*
+   * maxDepth:   how many moves ahead it looks
+   * quiesce:    whether it plays out capture chains at the end of the search (false = misses recaptures)
+   * noise:      it picks at random among moves within this many centipawns of its best
+   * blunder:    chance of ignoring its judgement and picking from the first blunderPool moves of its list
+   */
   var LEVELS = {
-    easy:   { maxDepth: 1, timeMs: 400,  noise: 140, blunder: 0.15 },
-    medium: { maxDepth: 3, timeMs: 1200, noise: 25,  blunder: 0 },
-    hard:   { maxDepth: 8, timeMs: 3000, noise: 0,   blunder: 0 }
+    easy:   { maxDepth: 1, timeMs: 300,  quiesce: false, noise: 250, blunder: 0.3,  blunderPool: 999 },
+    medium: { maxDepth: 2, timeMs: 800,  quiesce: true,  noise: 70,  blunder: 0.12, blunderPool: 6 },
+    hard:   { maxDepth: 8, timeMs: 3000, quiesce: true,  noise: 0,   blunder: 0 }
   };
 
   /* ---------- evaluation (from White's view, flipped at the end) ---------- */
@@ -62,6 +68,7 @@
 
   /* ---------- search ---------- */
   function Searcher(opts) {
+    this.useQ = opts.quiesce !== false;
     this.deadline = Date.now() + opts.timeMs;
     this.nodes = 0;
     this.killers = [];
@@ -110,7 +117,7 @@
     this.tick();
     var checked = F.inCheck(st, st.side);
     if (checked && ply < 12) depth++; // look one step further when in check
-    if (depth <= 0) return this.quiesce(st, alpha, beta, ply, 0);
+    if (depth <= 0) return this.useQ ? this.quiesce(st, alpha, beta, ply, 0) : evaluate(st);
 
     var moves = this.order(st, F.genPseudo(st, [], false), ply), legal = 0, best = -INF;
     for (var j = 0; j < moves.length; j++) {
@@ -185,7 +192,7 @@
     if (opts.noise && scores.length) {
       var rnd = Math.random;
       if (opts.blunder && rnd() < opts.blunder) {
-        var top = scores.slice(0, Math.min(6, scores.length));
+        var top = scores.slice(0, Math.min(opts.blunderPool || 6, scores.length));
         bestMove = top[Math.floor(rnd() * top.length)][1];
       } else {
         var cutoff = scores[0][0] - opts.noise;
