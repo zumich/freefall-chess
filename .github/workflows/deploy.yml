@@ -1,0 +1,50 @@
+# Deploys to Cloudways whenever a branch is pushed:
+#   staging branch -> staging app      main branch -> live app
+# Uses the Cloudways API to run the same "Pull" as the button in
+# Application Management > Deployment via Git.
+#
+# Repository secrets:   CLOUDWAYS_EMAIL, CLOUDWAYS_API_KEY
+# Repository variables: CLOUDWAYS_SERVER_ID, CLOUDWAYS_GIT_URL
+# Environment variable: CLOUDWAYS_APP_ID (set in both the "staging" and "production" environments)
+name: Deploy to Cloudways
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    steps:
+      - name: Get a Cloudways API token
+        id: auth
+        env:
+          CW_EMAIL: ${{ secrets.CLOUDWAYS_EMAIL }}
+          CW_KEY: ${{ secrets.CLOUDWAYS_API_KEY }}
+        run: |
+          RESP=$(curl -sS -X POST https://api.cloudways.com/api/v1/oauth/access_token \
+            --data-urlencode "email=$CW_EMAIL" --data-urlencode "api_key=$CW_KEY")
+          TOKEN=$(echo "$RESP" | jq -r '.access_token // empty')
+          if [ -z "$TOKEN" ]; then echo "Could not get a Cloudways token. Check the email and API key secrets."; exit 1; fi
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
+      - name: Pull the new code on the server
+        env:
+          TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          curl -sS --fail-with-body -X POST https://api.cloudways.com/api/v1/git/pull \
+            -H "Authorization: Bearer $TOKEN" \
+            --data-urlencode "server_id=${{ vars.CLOUDWAYS_SERVER_ID }}" \
+            --data-urlencode "app_id=${{ vars.CLOUDWAYS_APP_ID }}" \
+            --data-urlencode "git_url=${{ vars.CLOUDWAYS_GIT_URL }}" \
+            --data-urlencode "branch_name=${{ github.ref_name }}" \
+            --data-urlencode "deploy_path="
+          echo
+          echo "Cloudways accepted the pull for ${{ github.ref_name }}. It usually finishes within a minute."

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light" data-board="wood">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freefall Chess</title>
+    <meta name="description" content="Freefall Chess: a chess variant where the board starts empty and every piece drops in from your hand.">
+    <link rel="icon" type="image/png" href="/fav.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        /* apply the saved look before the page paints */
+        (function () {
+            var s = {};
+            try { s = JSON.parse(localStorage.getItem('freefall.settings.v1')) || {}; } catch (e) {}
+            var mode = s.mode || 'auto';
+            var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.setAttribute('data-ui', dark ? 'dark' : 'light');
+            document.documentElement.setAttribute('data-board', s.board || 'wood');
+            document.documentElement.setAttribute('data-pieces', s.pieces || 'cburnett');
+        })();
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GXV8G9JZKJ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-GXV8G9JZKJ');
+    </script>
+</head>
+<body>
+
+<!-- ============ MENU ============ -->
+<section id="menu" class="screen">
+    <div class="menu-top">
+            <button class="sound-toggle" type="button" aria-label="Mute sounds" title="Sound on">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Dark mode">
+                <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+                <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+            </button>
+    </div>
+    <img class="hero-logo" src="assets/logo.png" alt="Freefall Chess" width="465" height="215">
+    <p class="tagline">The board starts empty. Every piece drops in from your hand.</p>
+
+    <div class="modes" role="radiogroup" aria-label="Game mode">
+        <button class="mode is-active" data-mode="cpu" role="radio" aria-checked="true">
+            <span class="mode-icon" aria-hidden="true">&#9881;</span>
+            <span class="mode-title">vs Computer</span>
+            <span class="mode-sub">Play the bot</span>
+        </button>
+        <button class="mode" data-mode="online" role="radio" aria-checked="false">
+            <span class="mode-icon" aria-hidden="true">&#127760;</span>
+            <span class="mode-title">vs Friend</span>
+            <span class="mode-sub">Online, with a code</span>
+        </button>
+        <button class="mode" data-mode="local" role="radio" aria-checked="false" disabled>
+            <span class="mode-icon" aria-hidden="true">&#9823;</span>
+            <span class="mode-title">2 Player</span>
+            <span class="mode-sub">Same device. Coming soon</span>
+        </button>
+    </div>
+
+    <div class="setup" id="cpuSetup">
+        <div class="field">
+            <span class="field-label">Play as</span>
+            <div class="seg" data-name="color">
+                <button data-value="w" class="is-on">White</button>
+                <button data-value="r">Random</button>
+                <button data-value="b">Black</button>
+            </div>
+        </div>
+        <div class="field">
+            <span class="field-label">Difficulty</span>
+            <div class="seg" data-name="level">
+                <button data-value="easy">Easy</button>
+                <button data-value="medium" class="is-on">Medium</button>
+                <button data-value="hard">Hard</button>
+            </div>
+        </div>
+        <div class="setup-actions">
+            <button id="resumeBtn" class="btn ghost" hidden>Resume game</button>
+            <button id="startBtn" class="btn primary">Start game</button>
+        </div>
+    </div>
+
+    <div class="setup" id="onlineSetup" hidden>
+        <div class="online-grid">
+            <div class="online-box">
+                <h3>Start a game</h3>
+                <p class="muted">You get a code to send to your friend.</p>
+                <div class="field">
+                    <span class="field-label">Play as</span>
+                    <div class="seg" data-name="onlineColor">
+                        <button data-value="w">White</button>
+                        <button data-value="r">Random</button>
+                        <button data-value="b">Black</button>
+                    </div>
+                </div>
+                <button id="createBtn" class="btn primary">Create game</button>
+            </div>
+            <div class="online-box">
+                <h3>Join a game</h3>
+                <p class="muted">Enter the code your friend sent you.</p>
+                <input id="joinCode" class="code-input" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Game code">
+                <button id="joinBtn" class="btn primary">Join game</button>
+            </div>
+        </div>
+        <button id="resumeOnlineBtn" class="btn ghost" hidden>Rejoin your online game</button>
+        <p id="onlineError" class="form-error" role="alert" hidden></p>
+    </div>
+
+    <div class="setup lobby" id="lobby" hidden>
+        <p class="lobby-label">Send this code to your friend</p>
+        <div class="lobby-code" id="lobbyCode">------</div>
+        <div class="lobby-actions">
+            <button id="copyCode" class="btn small">Copy code</button>
+            <button id="copyLink" class="btn small primary">Copy invite link</button>
+        </div>
+        <p class="lobby-wait"><span class="spinner" aria-hidden="true"></span><span>Waiting for your friend to join. You will play <b id="lobbySide">White</b>.</span></p>
+        <p class="muted small">Keep this page open. The game starts as soon as they join.</p>
+        <button id="lobbyCancel" class="btn ghost small">Cancel</button>
+    </div>
+
+    <details class="rules-card appearance-card">
+        <summary>Board and theme</summary>
+        <div class="appearance" data-appearance></div>
+    </details>
+
+    <details class="rules-card">
+        <summary>How to play</summary>
+        <div class="rules-body" data-rules></div>
+    </details>
+</section>
+
+<!-- ============ GAME ============ -->
+<section id="game" class="screen" hidden>
+    <header class="game-top wrap">
+        <a href="./" class="mini-logo" id="homeLink"><img src="assets/logo.png" alt="Freefall Chess" width="465" height="215"></a>
+        <div class="top-right">
+            <button id="guideOpen" class="btn small ghost" hidden>Show guide</button>
+            <button class="sound-toggle" type="button" aria-label="Mute sounds" title="Sound on">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="spk" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+            </button>
+            <button class="theme-toggle" type="button" aria-label="Switch to dark mode" title="Dark mode">
+                <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+                <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg>
+            </button>
+            <div id="status" class="status" aria-live="polite">White to move</div>
+        </div>
+    </header>
+
+    <section id="guide" class="guide wrap" aria-live="polite">
+        <div class="guide-icon" aria-hidden="true">?</div>
+        <div class="guide-main">
+            <div class="guide-label" id="guideLabel"></div>
+            <p class="guide-text" id="guideText"></p>
+            <div class="guide-facts" id="guideFacts"></div>
+        </div>
+        <button id="guideClose" class="guide-close" aria-label="Hide guide" title="Hide guide">&times;</button>
+    </section>
+
+    <div class="game-layout wrap">
+        <div class="hands-col">
+            <div class="strip" id="stripTop"></div>
+            <div class="strip" id="stripBottom"></div>
+        </div>
+
+        <div class="board-wrap">
+            <div id="board" class="board" aria-label="Chess board"></div>
+            <div class="midline" aria-hidden="true"></div>
+        </div>
+
+        <aside class="side-col">
+            <div class="controls">
+                <button id="undoBtn" class="btn small">Undo</button>
+                <button id="drawBtn" class="btn small" hidden>Offer draw</button>
+                <button id="resignBtn" class="btn small">Resign</button>
+                <button id="newBtn" class="btn small primary">New game</button>
+            </div>
+            <div class="panel moves-panel">
+                <h3>Moves</h3>
+                <ol id="moveList" class="move-list"></ol>
+            </div>
+            <button id="lookBtn" class="btn small ghost look-btn">Board and theme</button>
+        </aside>
+    </div>
+
+    <details class="rules-card wrap game-rules">
+        <summary>Rules</summary>
+        <div class="rules-body" data-rules></div>
+    </details>
+</section>
+
+<!-- Promotion picker -->
+<div id="promoModal" class="modal" hidden>
+    <div class="modal-card">
+        <h2>Promote to</h2>
+        <div id="promoChoices" class="promo-choices"></div>
+        <button id="promoCancel" class="btn small ghost">Cancel</button>
+    </div>
+</div>
+
+<!-- Board and theme -->
+<div id="lookModal" class="modal" hidden>
+    <div class="modal-card look-card">
+        <button class="modal-x" id="lookClose" aria-label="Close">&times;</button>
+        <h2>Board and theme</h2>
+        <div class="appearance" data-appearance></div>
+        <button id="lookDone" class="btn primary">Done</button>
+    </div>
+</div>
+
+<!-- Game over -->
+<div id="endModal" class="modal" hidden>
+    <div class="modal-card">
+        <button class="modal-x" id="endClose" aria-label="Close">&times;</button>
+        <h2 id="endTitle">Checkmate</h2>
+        <p id="endText"></p>
+        <div class="modal-actions">
+            <button id="endMenu" class="btn ghost">Menu</button>
+            <button id="endAgain" class="btn primary">Play again</button>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm dialog -->
+<div id="confirmModal" class="modal" hidden>
+    <div class="modal-card">
+        <h2 id="confirmTitle">Are you sure?</h2>
+        <p id="confirmText" hidden></p>
+        <div class="modal-actions">
+            <button id="confirmNo" class="btn ghost">Cancel</button>
+            <button id="confirmYes" class="btn primary">Yes</button>
+        </div>
+    </div>
+</div>
+
+<footer class="site-footer">
+    <p>Created by <a href="https://www.sumitshetty.com" target="_blank" rel="noopener">Sumit Shetty</a>. <span id="pieceCredit"></span></p>
+</footer>
+
+<script src="js/rules.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/online.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

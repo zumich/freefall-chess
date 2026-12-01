@@ -1,0 +1,8 @@
+# live game files written by the server (contain player keys), never commit
+api/data/
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
