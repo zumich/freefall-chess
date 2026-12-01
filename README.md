@@ -16,10 +16,7 @@ Sumit
 
 ### Related variants
 
-Freefall builds on empty-board games like [Unachess](https://en.wikipedia.org/wiki/Unachess) (David Pritchard, *Variant Chess*, 1995) and [Chessembly](https://www.chessvariants.org/rules/chessembly) (Chess Variant Pages, 2016), where the board starts empty and players drop pieces into their own half. What Freefall adds:
-
-* **A pawn-only opening.** The first five turns are pawn drops only, so both sides build a pawn structure before any piece arrives.
-* **A king that can stay in hand until turn 20.** Until it lands it cannot be checked, but if it has no safe square to land on by turn 20, you lose. Choosing when to commit the king is part of the game.
+Freefall builds on empty-board games like [Unachess](https://en.wikipedia.org/wiki/Unachess) (David Pritchard, *Variant Chess*, 1995) and [Chessembly](https://www.chessvariants.org/rules/chessembly) (Chess Variant Pages, 2016), where the board starts empty and players drop pieces into their own half.
 
 ## Rules
 
