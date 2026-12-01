@@ -1,11 +1,10 @@
 # Deploys to Cloudways whenever a branch is pushed:
-#   staging branch -> staging app      main branch -> live app
+#   staging branch -> staging app (6814049)      main branch -> live app (5278399)
 # Uses the Cloudways API to run the same "Pull" as the button in
 # Application Management > Deployment via Git.
 #
-# Repository secrets:   CLOUDWAYS_EMAIL, CLOUDWAYS_API_KEY
-# Repository variables: CLOUDWAYS_SERVER_ID, CLOUDWAYS_GIT_URL
-# Environment variable: CLOUDWAYS_APP_ID (set in both the "staging" and "production" environments)
+# Repository secrets needed: CLOUDWAYS_EMAIL, CLOUDWAYS_API_KEY
+# The IDs below are not secret: they do nothing without the API key.
 name: Deploy to Cloudways
 
 on:
@@ -17,11 +16,25 @@ concurrency:
   group: deploy-${{ github.ref_name }}
   cancel-in-progress: false
 
+env:
+  SERVER_ID: "980337"
+  LIVE_APP_ID: "5278399"
+  STAGING_APP_ID: "6814049"
+  GIT_URL: "git@github.com:zumich/freefall-chess.git"
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
     steps:
+      - name: Pick the app for this branch
+        id: target
+        run: |
+          case "${{ github.ref_name }}" in
+            main)    echo "app_id=$LIVE_APP_ID" >> "$GITHUB_OUTPUT"; echo "Deploying main to the live app" ;;
+            staging) echo "app_id=$STAGING_APP_ID" >> "$GITHUB_OUTPUT"; echo "Deploying staging to the staging app" ;;
+            *)       echo "No app for branch ${{ github.ref_name }}"; exit 1 ;;
+          esac
+
       - name: Get a Cloudways API token
         id: auth
         env:
@@ -31,7 +44,11 @@ jobs:
           RESP=$(curl -sS -X POST https://api.cloudways.com/api/v1/oauth/access_token \
             --data-urlencode "email=$CW_EMAIL" --data-urlencode "api_key=$CW_KEY")
           TOKEN=$(echo "$RESP" | jq -r '.access_token // empty')
-          if [ -z "$TOKEN" ]; then echo "Could not get a Cloudways token. Check the email and API key secrets."; exit 1; fi
+          if [ -z "$TOKEN" ]; then
+            echo "Could not get a Cloudways token. Cloudways said:"
+            echo "$RESP" | jq -c 'del(.access_token)' 2>/dev/null || echo "$RESP" | head -c 300
+            exit 1
+          fi
           echo "::add-mask::$TOKEN"
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
 
@@ -41,9 +58,9 @@ jobs:
         run: |
           curl -sS --fail-with-body -X POST https://api.cloudways.com/api/v1/git/pull \
             -H "Authorization: Bearer $TOKEN" \
-            --data-urlencode "server_id=${{ vars.CLOUDWAYS_SERVER_ID }}" \
-            --data-urlencode "app_id=${{ vars.CLOUDWAYS_APP_ID }}" \
-            --data-urlencode "git_url=${{ vars.CLOUDWAYS_GIT_URL }}" \
+            --data-urlencode "server_id=$SERVER_ID" \
+            --data-urlencode "app_id=${{ steps.target.outputs.app_id }}" \
+            --data-urlencode "git_url=$GIT_URL" \
             --data-urlencode "branch_name=${{ github.ref_name }}" \
             --data-urlencode "deploy_path="
           echo
