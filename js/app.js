@@ -82,7 +82,7 @@
     game.keys.push(F.positionKey(game.st));
     (moves || []).forEach(function (m) { applyMove(m); });
     refresh();
-    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0; ui.kingToast = false; hideToast();
+    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0; ui.kingToast = 0; hideToast();
     var wasMenu = $('game').hidden;
     showScreen('game');
     buildBoard();
@@ -475,17 +475,17 @@
   function hideToast() { $('toast').classList.remove('show'); $('toast').hidden = true; }
   $('toastClose').onclick = hideToast;
 
-  var KING_REMINDER_TURN = 15;
-  // once a game: on your 15th turn, if your king is still in hand, warn with a red toast
+  var KING_REMINDER_FROM = 15;
+  // from turn 15, on every one of your turns while your king is still in hand, a short red toast
   function kingReminder() {
     var st = game.st, me = game.human, i = F.idx(me);
-    if (game.result || st.side !== me || ui.kingToast) return;
+    if (game.result || st.side !== me) return;
     if (st.king[i] >= 0 || !st.res[i][F.K]) return;
-    if (st.turns[i] + 1 !== KING_REMINDER_TURN) return;
-    ui.kingToast = true;
+    var turn = st.turns[i] + 1;
+    if (turn < KING_REMINDER_FROM || ui.kingToast === turn) return;
+    ui.kingToast = turn;
     var left = F.KING_DEADLINE - st.turns[i];
-    toast('Turn ' + KING_REMINDER_TURN + ': your king is still in hand. Drop it within ' + left + ' turns. On turn ' + F.KING_DEADLINE +
-      ' you will have to drop it, and if no square is safe you lose.');
+    toast(left <= 1 ? 'Turn 20: drop your king now.' : 'King still in hand: ' + left + ' turns left.', 5000);
     sfx('ping');
   }
 
