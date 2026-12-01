@@ -3,7 +3,8 @@
 # Uses the Cloudways API to run the same "Pull" as the button in
 # Application Management > Deployment via Git.
 #
-# Repository secrets needed: CLOUDWAYS_EMAIL, CLOUDWAYS_API_KEY
+# Repository secrets needed: CLOUDWAYS_API_KEY (a Cloudways Access Token, or a legacy API key)
+# and CLOUDWAYS_EMAIL (only used with a legacy API key)
 # The IDs below are not secret: they do nothing without the API key.
 name: Deploy to Cloudways
 
@@ -41,13 +42,17 @@ jobs:
           CW_EMAIL: ${{ secrets.CLOUDWAYS_EMAIL }}
           CW_KEY: ${{ secrets.CLOUDWAYS_API_KEY }}
         run: |
+          # CLOUDWAYS_API_KEY can be either kind of Cloudways credential:
+          #  - a new Access Token (API Integration > Create Access Token): used directly
+          #  - a legacy API key: exchanged for a short-lived token using the email
           RESP=$(curl -sS -X POST https://api.cloudways.com/api/v1/oauth/access_token \
             --data-urlencode "email=$CW_EMAIL" --data-urlencode "api_key=$CW_KEY")
-          TOKEN=$(echo "$RESP" | jq -r '.access_token // empty')
-          if [ -z "$TOKEN" ]; then
-            echo "Could not get a Cloudways token. Cloudways said:"
-            echo "$RESP" | jq -c 'del(.access_token)' 2>/dev/null || echo "$RESP" | head -c 300
-            exit 1
+          TOKEN=$(echo "$RESP" | jq -r '.access_token // empty' 2>/dev/null || true)
+          if [ -n "$TOKEN" ]; then
+            echo "Using a legacy API key."
+          else
+            echo "Not a legacy API key, so using it as an Access Token."
+            TOKEN="$CW_KEY"
           fi
           echo "::add-mask::$TOKEN"
           echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
