@@ -810,6 +810,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('lookModal').hidden) { closeLook(); return; }
+    if (!$('aboutModal').hidden) { closeAbout(); return; }
     if (ui.promo) { closePromo(); return; }
     if (ui.sel) { ui.sel = null; render(); }
   });
@@ -1289,6 +1290,11 @@
   applyAppearance();
 
   function closeLook() { $('lookModal').hidden = true; }
+  function closeAbout() { $('aboutModal').hidden = true; }
+  $('aboutBtn').onclick = function () { $('aboutModal').hidden = false; $('aboutDone').focus(); };
+  $('aboutClose').onclick = closeAbout;
+  $('aboutDone').onclick = closeAbout;
+  $('aboutModal').addEventListener('pointerdown', function (e) { if (e.target === $('aboutModal')) closeAbout(); });
   $('lookBtn').onclick = function () { $('lookModal').hidden = false; };
   $('lookClose').onclick = closeLook;
   $('lookDone').onclick = closeLook;

@@ -213,6 +213,19 @@
     </div>
 </div>
 
+<!-- About -->
+<div id="aboutModal" class="modal" hidden>
+    <div class="modal-card about-card" role="dialog" aria-modal="true" aria-labelledby="aboutTitle">
+        <button class="modal-x" id="aboutClose" aria-label="Close">&times;</button>
+        <h2 id="aboutTitle">About Freefall Chess</h2>
+        <p>I created this variant last year while playing over the board with some friends. Then we refined it that afternoon until we reached a satisfactory rule set.</p>
+        <p>I think it works now but please send your suggestions to <a href="mailto:contact@sumitshetty.com?subject=Re%3A%20Freefall%20Chess">contact@sumitshetty.com</a>.</p>
+        <p>This variant is open to play and copy. The github repo is at <a href="https://github.com/zumich/freefall-chess" target="_blank" rel="noopener">github.com/zumich/freefall-chess</a>. Feel free to use it as you see fit.</p>
+        <p class="about-sign">Sumit</p>
+        <button id="aboutDone" class="btn primary">Close</button>
+    </div>
+</div>
+
 <!-- Game over -->
 <div id="endModal" class="modal" hidden>
     <div class="modal-card">
@@ -239,7 +252,14 @@
 </div>
 
 <footer class="site-footer">
-    <p>Created by <a href="https://www.sumitshetty.com" target="_blank" rel="noopener">Sumit</a>. <span id="pieceCredit"></span></p>
+    <nav class="footer-links" aria-label="Site">
+        <span>Created by <a href="https://www.sumitshetty.com" target="_blank" rel="noopener">Sumit</a></span>
+        <button type="button" class="link-btn" id="aboutBtn">About</button>
+        <a href="mailto:contact@sumitshetty.com?subject=Re%3A%20Freefall%20Chess">Contact</a>
+        <a href="https://github.com/zumich/freefall-chess" target="_blank" rel="noopener">GitHub</a>
+        <a href="privacy.html">Privacy</a>
+    </nav>
+    <p class="footer-credit"><span id="pieceCredit"></span></p>
 </footer>
 
 <script src="js/rules.js"></script>

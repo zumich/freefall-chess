@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-ui="light" data-board="wood">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy | Freefall Chess</title>
+    <meta name="description" content="What Freefall Chess stores, what it sends, and how to ask about it.">
+    <link rel="icon" type="image/png" href="/fav.png">
+    <link rel="stylesheet" href="css/style.css">
+    <script>
+        /* use the same light or dark look as the game */
+        (function () {
+            var s = {};
+            try { s = JSON.parse(localStorage.getItem('freefall.settings.v1')) || {}; } catch (e) {}
+            var mode = s.mode || 'auto';
+            var dark = mode === 'dark' || (mode === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.setAttribute('data-ui', dark ? 'dark' : 'light');
+        })();
+    </script>
+
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-GXV8G9JZKJ"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-GXV8G9JZKJ');
+    </script>
+</head>
+<body>
+
+<main class="doc">
+    <a href="./" class="doc-logo"><img src="assets/logo.png" alt="Freefall Chess" width="465" height="215"></a>
+
+    <h1>Privacy</h1>
+    <p class="doc-date">Last updated 1 December 2026</p>
+
+    <p>Freefall Chess is a free game with no accounts, no sign-up and no ads. This page explains the small amount of information it handles and why.</p>
+
+    <h2>What stays in your browser</h2>
+    <p>The game saves a few things in your browser's local storage so they are still there next time you visit:</p>
+    <ul>
+        <li>Your settings: light or dark mode, board and piece style, sound, animations, and whether the guide panel is shown.</li>
+        <li>A game against the computer that you have not finished, so you can resume it.</li>
+        <li>The code and private key of your current online game, so you can rejoin it.</li>
+    </ul>
+    <p>This information stays on your device and is not sent to me. Clearing your browser's site data removes it.</p>
+
+    <h2>Online games</h2>
+    <p>When you play a friend online, the game's server keeps a small file for that game: the 6-character game code, the moves played, the result, any draw or rematch requests, a random private key for each player, and when each player was last connected.</p>
+    <p>It does not store names, email addresses or anything else about you. Game files are deleted automatically after 7 days without activity.</p>
+
+    <h2>Analytics</h2>
+    <p>The site uses Google Analytics to count visits and see roughly how people find and use the game, such as which pages are opened and what kind of device is used. Google Analytics sets cookies and receives your IP address and browser details. Google handles this data under its own <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">privacy policy</a>.</p>
+    <p>You can block it with a browser extension or your browser's privacy settings, or use Google's <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">opt-out add-on</a>. The game works the same either way.</p>
+
+    <h2>Hosting</h2>
+    <p>The site is hosted on Cloudways and served through Cloudflare. Like most web hosts, they keep standard technical logs, such as IP addresses and the pages requested, to keep the site running and secure.</p>
+
+    <h2>What I don't do</h2>
+    <ul>
+        <li>I don't sell or share your information.</li>
+        <li>I don't run advertising or ad tracking on this site.</li>
+        <li>I don't ask for your name, email or any account details to play.</li>
+    </ul>
+
+    <h2>Changes</h2>
+    <p>If the game starts handling information differently, this page will be updated and the date at the top will change.</p>
+
+    <h2>Contact</h2>
+    <p>Questions about this page, or a request to remove something: <a href="mailto:contact@sumitshetty.com?subject=Re%3A%20Freefall%20Chess">contact@sumitshetty.com</a>.</p>
+
+    <p class="doc-back"><a href="./" class="btn primary">Back to the game</a></p>
+</main>
+
+<footer class="site-footer">
+    <nav class="footer-links" aria-label="Site">
+        <span>Created by <a href="https://www.sumitshetty.com" target="_blank" rel="noopener">Sumit</a></span>
+        <a href="mailto:contact@sumitshetty.com?subject=Re%3A%20Freefall%20Chess">Contact</a>
+        <a href="https://github.com/zumich/freefall-chess" target="_blank" rel="noopener">GitHub</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+    </nav>
+</footer>
+
+</body>
+</html>
