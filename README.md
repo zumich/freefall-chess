@@ -2,6 +2,8 @@
 
 A chess variant where the board starts empty and every piece drops in from your hand.
 
+**Play it at [freefall.sumitshetty.com](https://freefall.sumitshetty.com/)**
+
 Play against the computer, or send a friend a 6-character code and play online. It runs in any modern browser, on desktop or phone.
 
 ## How it came about
