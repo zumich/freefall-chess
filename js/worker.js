@@ -1,5 +1,7 @@
 /* Runs the computer opponent off the main thread so the page never freezes. */
-importScripts('rules.js', 'engine.js');
+// pass the page's asset version through so the engine files are never stale
+var v = self.location.search || '';
+importScripts('rules.js' + v, 'engine.js' + v);
 
 self.onmessage = function (e) {
   var st = self.FF.fromJSON(e.data.state);

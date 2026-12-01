@@ -66,6 +66,8 @@ Everything except online play works from any static web server. Online play need
 * `staging` deploys to the staging site.
 * `main` deploys to the live site.
 
+After changing anything in `css/` or `js/`, run `sh scripts/bump-version.sh` before committing. It stamps a new version on the CSS and JS links so browsers and Cloudflare load the new files instead of cached ones.
+
 Deploys run from `.github/workflows/deploy.yml` and need the repo secret `CLOUDWAYS_API_KEY` (a Cloudways Access Token).
 
 ## Licence

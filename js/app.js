@@ -45,7 +45,7 @@
   var worker = null, pending = null;
   function makeWorker() {
     try {
-      worker = new Worker('js/worker.js');
+      worker = new Worker('js/worker.js?v=' + (window.FF_VERSION || '1'));
       worker.onmessage = function (e) {
         if (pending && e.data.id === pending.id) { var cb = pending.cb; pending = null; cb(e.data.move); }
       };

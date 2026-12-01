@@ -176,7 +176,11 @@ button { font: inherit; color: inherit; }
     font-size: 14px;
 }
 .seg button.is-on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.15); font-weight: 700; }
-.setup-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.setup-actions { display: flex; justify-content: center; gap: 10px; }
+#cpuSetup { align-items: center; text-align: center; }
+#cpuSetup .field { flex-direction: column; justify-content: center; align-items: center; gap: 8px; }
+.online-box { align-items: center; text-align: center; }
+.online-box .field { align-items: center; }
 
 .rules-card {
     width: 100%;
@@ -606,11 +610,16 @@ button { font: inherit; color: inherit; }
 }
 
 /* ---------- footer links and about ---------- */
-.footer-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 18px; }
-.footer-links a, .link-btn { color: inherit; }
-.link-btn { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
-.link-btn:hover, .footer-links a:hover { color: var(--ink); }
-.footer-credit { margin: 8px 0 0; font-size: 12px; }
+.footer-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; }
+.footer-links > * + *::before { content: "\00B7"; display: inline-block; margin: 0 10px; color: var(--muted); text-decoration: none; }
+.footer-links a, .link-btn { color: inherit; text-decoration: none; }
+.footer-links a:hover, .link-btn:hover { color: var(--ink); text-decoration: underline; }
+.link-btn { background: none; border: 0; padding: 0; margin: 0; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.link-btn:focus { outline: none; }
+.link-btn:focus-visible, .footer-links a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 3px; }
+.footer-by { margin: 8px 0 0; }
+.footer-by a { color: inherit; }
+.footer-credit { margin: 4px 0 0; font-size: 12px; }
 .about-card { width: min(520px, 94vw); text-align: left; }
 .about-card p { color: var(--ink); line-height: 1.6; margin: 0 0 12px; }
 .about-card a { color: var(--green-dark); }
