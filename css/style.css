@@ -805,3 +805,5 @@ html { scrollbar-gutter: stable; }
 
 .about-card .about-family { color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); padding-top: 12px; margin-bottom: 18px; }
 .about-card .about-sign { margin-bottom: 12px; }
+
+.hero-link { display: block; line-height: 0; }
