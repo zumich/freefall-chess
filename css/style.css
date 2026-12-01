@@ -794,3 +794,11 @@ html { scrollbar-gutter: stable; }
 @media (max-width: 900px) {
     .moves-panel.is-collapsed { min-height: 0; }
 }
+
+/* ---------- "Show guide": a word button on desktop, a round ? on phones ---------- */
+.guide-open .go-q { display: none; }
+@media (max-width: 900px) {
+    .guide-open.btn { width: 40px; height: 40px; padding: 0; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; background: var(--card); border-color: var(--btn-line); }
+    .guide-open .go-full { display: none; }
+    .guide-open .go-q { display: inline; font-size: 18px; font-weight: 800; color: var(--green-dark); }
+}

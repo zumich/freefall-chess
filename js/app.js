@@ -83,9 +83,11 @@
     (moves || []).forEach(function (m) { applyMove(m); });
     refresh();
     ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0; ui.kingToast = false; hideToast();
+    var wasMenu = $('game').hidden;
     showScreen('game');
     buildBoard();
     render();
+    if (wasMenu) scrollToBoard();
     save();
     if (game.result) showEnd(); else maybeBot();
   }
@@ -1001,6 +1003,20 @@
   $('homeLink').onclick = function (e) { e.preventDefault(); goMenu(); };
 
   /* ---------------- menu ---------------- */
+  // On phones the guide pushes the board down, so bring the player's own hand into view:
+  // their hand sits at the bottom of the screen with the board above it.
+  function scrollToBoard() {
+    if (window.innerWidth > 900) return;
+    var go = function () {
+      var top = $('stripTop').getBoundingClientRect().top + window.scrollY - 8;
+      var bottom = $('stripBottom').getBoundingClientRect().bottom + window.scrollY + 8;
+      var vh = window.innerHeight;
+      var y = bottom - top > vh ? top : bottom - vh;
+      if (y > 0) window.scrollTo({ top: y, behavior: 'smooth' });
+    };
+    requestAnimationFrame(function () { setTimeout(go, 120); });
+  }
+
   function showScreen(name) {
     $('menu').hidden = name !== 'menu';
     $('game').hidden = name !== 'game';
