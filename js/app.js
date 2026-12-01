@@ -82,7 +82,7 @@
     game.keys.push(F.positionKey(game.st));
     (moves || []).forEach(function (m) { applyMove(m); });
     refresh();
-    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null;
+    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null;
     showScreen('game');
     buildBoard();
     render();
@@ -485,20 +485,6 @@
     var phase = F.mustDropKing(st, me) ? 'king-now' : turns < F.PAWN_PHASE_TURNS ? 'pawn' : check ? 'check' :
       (kingInHand && kingLeft <= 4) ? 'open-king-soon' : 'open';
 
-    // a piece or hand piece is selected: explain the next tap
-    if (ui.sel) {
-      var n = selMoves().length;
-      if (ui.sel.kind === 'res') {
-        text = 'Tap a highlighted square in your half (' + halfText(me) + ') to drop the ' + NAMES[ui.sel.type].toLowerCase() +
-          '. You can also drag it there. ' + n + ' square' + (n === 1 ? '' : 's') + ' available. Tap the piece again to cancel.';
-      } else {
-        var p = Math.abs(st.board[ui.sel.sq]);
-        text = 'Tap a highlighted square to move your ' + NAMES[p].toLowerCase() + ', or drag it there. Rings mark captures. Tap the piece again to cancel.';
-        if (p === F.P && selMoves().some(function (m) { return F.mPromo(m); })) text += ' Reaching the far rank promotes it.';
-      }
-      return { kind: check ? 'warn' : 'go', label: label, text: text, facts: [], phase: phase };
-    }
-
     if (F.mustDropKing(st, me)) {
       kind = 'warn';
       label += ': king deadline';
@@ -536,7 +522,20 @@
     }
     var oppKing = st.king[F.idx(-me)] < 0;
     if (turns >= F.PAWN_PHASE_TURNS && oppKing) fact(OppName() + "'s king is not placed yet, so you can't check it");
-    return { kind: kind, label: label, text: text, facts: facts, phase: phase };
+    // a piece or hand piece is selected: only the sentence changes, so the panel keeps its size
+    var baseText = text;
+    if (ui.sel) {
+      var n = selMoves().length;
+      if (ui.sel.kind === 'res') {
+        text = 'Tap a highlighted square in your half (' + halfText(me) + ') to drop the ' + NAMES[ui.sel.type].toLowerCase() +
+          '. You can also drag it there. ' + n + ' square' + (n === 1 ? '' : 's') + ' available. Tap the piece again to cancel.';
+      } else {
+        var p = Math.abs(st.board[ui.sel.sq]);
+        text = 'Tap a highlighted square to move your ' + NAMES[p].toLowerCase() + ', or drag it there. Rings mark captures. Tap the piece again to cancel.';
+        if (p === F.P && selMoves().some(function (m) { return F.mPromo(m); })) text += ' Reaching the far rank promotes it.';
+      }
+    }
+    return { kind: kind, label: label, text: text, baseText: baseText, facts: facts, phase: phase };
   }
 
   function flash(el) {
@@ -561,7 +560,30 @@
     box.classList.toggle('is-warn', g.kind === 'warn');
     box.classList.toggle('is-wait', g.kind === 'wait');
     $('guideLabel').textContent = g.label;
-    $('guideText').textContent = g.text;
+    // the visible sentence sits on top of invisible copies of the longest sentences this turn can show,
+    // so selecting a piece never changes the panel's height and the board never moves
+    var gt = $('guideText');
+    gt.innerHTML = '';
+    if (g.kind !== 'wait') ui.lastBase = g.baseText;
+    var me = game.human, longest = [
+      g.baseText || '',
+      g.kind === 'wait' && !game.result ? (ui.lastBase || '') : '',
+      'Tap a highlighted square in your half (' + halfText(me) + ') to drop the knight. You can also drag it there. 32 squares available. Tap the piece again to cancel.',
+      'Tap a highlighted square to move your bishop, or drag it there. Rings mark captures. Tap the piece again to cancel. Reaching the far rank promotes it.'
+    ];
+    var shown = document.createElement('span');
+    shown.textContent = g.text;
+    gt.appendChild(shown);
+    longest.forEach(function (t) {
+      var sz = document.createElement('span');
+      sz.className = 'sizer';
+      sz.setAttribute('aria-hidden', 'true');
+      sz.textContent = t;
+      gt.appendChild(sz);
+    });
+    // while the opponent moves, keep showing your own tags so the panel keeps its height
+    if (g.kind === 'wait' && !game.result && ui.lastFacts) g.facts = ui.lastFacts;
+    else if (g.kind !== 'wait') ui.lastFacts = g.facts;
     var facts = $('guideFacts');
     facts.innerHTML = '';
     g.facts.forEach(function (f) {
