@@ -8,8 +8,8 @@
  * (or about 20 seconds pass), so moves arrive almost instantly without WebSockets.
  *
  * Actions (POST JSON body or GET params):
- *   create  { color: w|b|r }                          -> { code, token, side, view }
- *   join    { code, token? }                          -> { code, token, side, view }
+ *   create  { color: w|b|r, name? }                   -> { code, token, side, view }
+ *   join    { code, token?, name? }                   -> { code, token, side, view }
  *   poll    { code, token, since, wait }              -> { view }
  *   move    { code, token, move, ply }                -> { view }
  *   resign  { code, token }                           -> { view }
@@ -70,6 +70,13 @@ function decodeRoom(string $raw): ?array {
     return is_array($room) ? $room : null;
 }
 function newToken(): string { return bin2hex(random_bytes(16)); }
+
+/* Player names are optional, plain text, at most 20 characters. */
+function cleanName($name): string {
+    $name = preg_replace('/[\x00-\x1F\x7F<>]/u', '', (string)$name) ?? '';
+    $name = trim(preg_replace('/\s+/u', ' ', $name) ?? '');
+    return function_exists('mb_substr') ? mb_substr($name, 0, 20, 'UTF-8') : substr($name, 0, 20);
+}
 function other(string $side): string { return $side === 'w' ? 'b' : 'w'; }
 
 function sideOf(array $room, string $token): ?string {
@@ -127,6 +134,10 @@ function view(array $room, string $side): array {
         'result' => $room['result'],
         'drawOffer' => $room['drawOffer'],
         'rematch' => ['you' => !empty($room['rematch'][$side]), 'them' => !empty($room['rematch'][$opp])],
+        'names' => [
+            'you' => $room['seats'][$side]['name'] ?? '',
+            'them' => $oppSeat['name'] ?? '',
+        ],
         'opponent' => [
             'joined' => !empty($oppSeat['token']),
             'online' => !empty($oppSeat['seen']) && (time() - $oppSeat['seen']) <= ONLINE_SECS,
@@ -174,7 +185,7 @@ case 'create': {
         'seats' => ['w' => null, 'b' => null],
         'moves' => [], 'result' => null, 'drawOffer' => null, 'rematch' => [],
     ];
-    $room['seats'][$side] = ['token' => $tok, 'seen' => time()];
+    $room['seats'][$side] = ['token' => $tok, 'seen' => time(), 'name' => cleanName($in['name'] ?? '')];
     flock($fp, LOCK_EX);
     fwrite($fp, encodeRoom($room));
     flock($fp, LOCK_UN);
@@ -184,7 +195,8 @@ case 'create': {
 
 case 'join': {
     $code = cleanCode($in['code'] ?? '');
-    $res = withRoom($code, function (array &$room) use ($token) {
+    $name = cleanName($in['name'] ?? '');
+    $res = withRoom($code, function (array &$room) use ($token, $name) {
         $side = sideOf($room, $token);
         if ($side) { // rejoining from the same browser
             $room['seats'][$side]['seen'] = time();
@@ -193,7 +205,7 @@ case 'join': {
         foreach (['w', 'b'] as $s) {
             if (empty($room['seats'][$s]['token'])) {
                 $tok = newToken();
-                $room['seats'][$s] = ['token' => $tok, 'seen' => time()];
+                $room['seats'][$s] = ['token' => $tok, 'seen' => time(), 'name' => $name];
                 $room['version']++;
                 return [$s, $tok];
             }

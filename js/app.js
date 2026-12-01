@@ -82,7 +82,7 @@
     game.keys.push(F.positionKey(game.st));
     (moves || []).forEach(function (m) { applyMove(m); });
     refresh();
-    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0;
+    ui.sel = null; ui.promo = null; ui.fx = null; ui.phase = null; ui.lastFacts = null; ui.lastBase = null; ui.factsMin = 0; ui.kingToast = false; hideToast();
     showScreen('game');
     buildBoard();
     render();
@@ -91,8 +91,10 @@
   }
 
   function isOnline() { return !!(game && game.online); }
-  function oppName() { return isOnline() ? 'your friend' : 'the computer'; }
-  function OppName() { return isOnline() ? 'Your friend' : 'The computer'; }
+  function names() { return (isOnline() && game.online.names) || { you: '', them: '' }; }
+  function oppName() { return isOnline() ? (names().them || 'your friend') : 'the computer'; }
+  function OppName() { return isOnline() ? (names().them || 'Your friend') : 'The computer'; }
+  function oppPoss() { return isOnline() ? (names().them ? names().them + "'s" : "Friend's") : "Computer's"; }
 
   function applyMove(m) {
     var st = game.st, legal = F.legalMoves(st);
@@ -250,6 +252,7 @@
     renderMoves();
     renderControls();
     renderGuide();
+    kingReminder();
   }
 
   function renderBoard() {
@@ -293,8 +296,9 @@
   function renderStrip(el, side) {
     var st = game.st, i = F.idx(side), res = st.res[i];
     var isHuman = side === game.human, myTurn = st.side === side && !game.result;
-    var name = isHuman ? 'You (' + sideName(side) + ')' :
-      isOnline() ? 'Friend (' + sideName(side) + ')' : 'Computer: ' + LEVEL_NAMES[game.level] + ' (' + sideName(side) + ')';
+    var nm = names();
+    var name = isHuman ? (nm.you ? nm.you + ' (you, ' + sideName(side) + ')' : 'You (' + sideName(side) + ')') :
+      isOnline() ? (nm.them || 'Friend') + ' (' + sideName(side) + ')' : 'Computer: ' + LEVEL_NAMES[game.level] + ' (' + sideName(side) + ')';
     var ph = phaseText(side);
     el.classList.toggle('is-turn', myTurn);
     el.innerHTML = '';
@@ -410,7 +414,7 @@
     if (check) el.classList.add('is-check');
     var msg;
     if (isOnline() && ui.net && ui.net !== 'ok') { el.textContent = ui.net; el.classList.add('is-check'); return; }
-    if (st.side !== game.human) msg = isOnline() ? "Friend's move" : "Computer's move";
+    if (st.side !== game.human) msg = oppPoss() + ' move';
     else if (F.mustDropKing(st, st.side)) msg = 'Turn 20: drop your king';
     else if (F.pawnPhase(st, st.side)) msg = (check ? 'Check! ' : '') + 'Your move: drop a pawn';
     else msg = check ? 'Check! Your move' : 'Your move';
@@ -420,6 +424,8 @@
   function renderMoves() {
     var ol = $('moveList');
     ol.innerHTML = '';
+    var last = game.history.length ? game.history[game.history.length - 1] : null;
+    $('movesLast').textContent = last ? Math.ceil(game.history.length / 2) + '. ' + (last.side === -1 ? '... ' : '') + last.san : '';
     if (!game.history.length) {
       ol.innerHTML = '<li class="empty">No moves yet. White drops first.</li>';
       return;
@@ -436,6 +442,49 @@
     var lastIdx = game.history.length - 1;
     ol.lastChild.children[1 + (lastIdx % 2)].classList.add('cur');
     ol.scrollTop = ol.scrollHeight;
+  }
+
+  /* ---------------- moves tab (collapsible on phones) ---------------- */
+  function applyMovesOpen() {
+    var open = settings.movesOpen === true;
+    $('movesPanel').classList.toggle('is-collapsed', !open);
+    $('movesToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  $('movesToggle').onclick = function () {
+    settings.movesOpen = !(settings.movesOpen === true);
+    store(SETTINGS_KEY, settings);
+    applyMovesOpen();
+    if (settings.movesOpen) $('moveList').scrollTop = $('moveList').scrollHeight;
+  };
+  applyMovesOpen();
+
+  /* ---------------- toast ---------------- */
+  var toastTimer = 0;
+  function toast(msg, ms) {
+    $('toastText').textContent = msg;
+    var t = $('toast');
+    t.hidden = false;
+    t.classList.remove('show');
+    void t.offsetWidth;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(hideToast, ms || 7000);
+  }
+  function hideToast() { $('toast').classList.remove('show'); $('toast').hidden = true; }
+  $('toastClose').onclick = hideToast;
+
+  var KING_REMINDER_TURN = 15;
+  // once a game: on your 15th turn, if your king is still in hand, warn with a red toast
+  function kingReminder() {
+    var st = game.st, me = game.human, i = F.idx(me);
+    if (game.result || st.side !== me || ui.kingToast) return;
+    if (st.king[i] >= 0 || !st.res[i][F.K]) return;
+    if (st.turns[i] + 1 !== KING_REMINDER_TURN) return;
+    ui.kingToast = true;
+    var left = F.KING_DEADLINE - st.turns[i];
+    toast('Turn ' + KING_REMINDER_TURN + ': your king is still in hand. Drop it within ' + left + ' turns. On turn ' + F.KING_DEADLINE +
+      ' you will have to drop it, and if no square is safe you lose.');
+    sfx('ping');
   }
 
   function renderControls() {
@@ -465,8 +514,8 @@
       if (isOnline()) {
         var rm = game.online.rematch || {};
         return { kind: 'wait', label: 'Game over', facts: [], phase: 'over',
-          text: resultText().why + ' ' + (rm.them && !rm.you ? 'Your friend wants a rematch. Press Rematch to play again with colours swapped.' :
-            rm.you ? 'Rematch requested. Waiting for your friend to accept.' : 'Press Rematch to play again with colours swapped, or New game to leave.') };
+          text: resultText().why + ' ' + (rm.them && !rm.you ? OppName() + ' wants a rematch. Press Rematch to play again with colours swapped.' :
+            rm.you ? 'Rematch requested. Waiting for ' + oppName() + ' to accept.' : 'Press Rematch to play again with colours swapped, or New game to leave.') };
       }
       return { kind: 'wait', label: 'Game over', facts: [], phase: 'over',
         text: resultText().why + ' Press Undo to take back your last move, or New game to play again.' };
@@ -479,8 +528,8 @@
       else next = 'move a piece or drop one from your hand';
       if (isOnline()) {
         var away = game.online.opp && !game.online.opp.online;
-        return { kind: 'wait', label: "Friend's turn", facts: [],
-          text: (away ? 'Your friend seems to be offline. The game carries on when they come back. ' : 'Waiting for your friend to move. ') +
+        return { kind: 'wait', label: oppPoss() + ' turn', facts: [],
+          text: (away ? OppName() + ' seems to be offline. The game carries on when they come back. ' : 'Waiting for ' + oppName() + ' to move. ') +
             'On your next turn you will ' + next + '.' };
       }
       return { kind: 'wait', label: "Computer's turn", facts: [],
@@ -533,7 +582,7 @@
       }
     }
     var oppKing = st.king[F.idx(-me)] < 0;
-    if (turns >= F.PAWN_PHASE_TURNS && oppKing) fact(isOnline() ? "Friend's king not placed" : "Computer's king not placed");
+    if (turns >= F.PAWN_PHASE_TURNS && oppKing) fact(oppPoss() + ' king not placed');
     // a piece or hand piece is selected: only the sentence changes, so the panel keeps its size
     var baseText = text;
     if (ui.sel) {
@@ -939,8 +988,8 @@
   $('drawBtn').onclick = function () {
     if (!isOnline() || game.result) return;
     confirmBox('Offer a draw?', function () {
-      net.send('draw', { op: 'offer' }).then(function () { hint('Draw offered. Waiting for your friend.'); }, function (e) { hint(e.message); });
-    }, { text: 'If your friend accepts, the game ends in a draw. Making your next move withdraws the offer.', yes: 'Offer draw' });
+      net.send('draw', { op: 'offer' }).then(function () { hint('Draw offered. Waiting for ' + oppName() + '.'); }, function (e) { hint(e.message); });
+    }, { text: 'If ' + oppName() + ' accepts, the game ends in a draw. Making your next move withdraws the offer.', yes: 'Offer draw' });
   };
   $('newBtn').onclick = function () {
     var leave = function () { if (isOnline()) leaveOnline(); goMenu(); };
@@ -988,6 +1037,16 @@
     b.onclick = function () { if (!b.disabled) setMenuMode(b.dataset.mode); };
   });
 
+  function saveName(v) {
+    settings.playerName = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    store(SETTINGS_KEY, settings);
+    $('createName').value = $('joinName').value = settings.playerName;
+  }
+  $('createName').value = $('joinName').value = settings.playerName || '';
+  ['createName', 'joinName'].forEach(function (id) {
+    $(id).addEventListener('change', function () { saveName(this.value); });
+  });
+
   function onlineError(msg) {
     $('onlineError').textContent = msg || '';
     $('onlineError').hidden = !msg;
@@ -1024,7 +1083,8 @@
     var btn = this;
     onlineError('');
     busy(btn, true, 'Creating...');
-    FFOnline.call('create', { color: settings.onlineColor || 'w' }).then(function (r) {
+    saveName($('createName').value);
+    FFOnline.call('create', { color: settings.onlineColor || 'w', name: settings.playerName || '' }).then(function (r) {
       busy(btn, false);
       var info = { code: r.code, token: r.token, side: r.side };
       showLobby(info);
@@ -1041,7 +1101,8 @@
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     if (code.length !== 6) { onlineError('Enter the 6-character code your friend sent you.'); return; }
     busy(btn, true, 'Joining...');
-    FFOnline.call('join', { code: code, token: token || '' }).then(function (r) {
+    if (!token) saveName($('joinName').value);
+    FFOnline.call('join', { code: code, token: token || '', name: settings.playerName || '' }).then(function (r) {
       busy(btn, false);
       var info = { code: r.code, token: r.token, side: r.side };
       openSession(info);
@@ -1098,7 +1159,7 @@
   function startOnlineGame(info, view) {
     showLobby(false);
     var human = info.side === 'w' ? 1 : -1;
-    var online = { code: info.code, side: info.side, gameNo: view.game, opp: view.opponent, drawOffer: view.drawOffer, rematch: view.rematch, pending: 0 };
+    var online = { code: info.code, side: info.side, gameNo: view.game, opp: view.opponent, drawOffer: view.drawOffer, rematch: view.rematch, names: view.names, pending: 0 };
     try {
       newGame(human, null, view.moves, online);
     } catch (err) {
@@ -1138,6 +1199,7 @@
     var o = game.online, local = game.history.length, remote = view.moves.length;
     o.opp = view.opponent;
     o.rematch = view.rematch;
+    o.names = view.names || o.names;
 
     // moves: append what is new, ignore our own move until the server confirms it, rebuild if out of step
     var prefixOk = true;
@@ -1162,7 +1224,7 @@
     var them = o.side === 'w' ? 'b' : 'w';
     if (view.drawOffer === them && hadOffer !== them && !game.result) {
       sfx('ping');
-      confirmBox('Your friend offers a draw', function () {
+      confirmBox(OppName() + ' offers a draw', function () {
         net.send('draw', { op: 'accept' }).catch(function (e) { hint(e.message); });
       }, { text: 'Accept and the game ends in a draw.', yes: 'Accept draw', no: 'Decline', onNo: function () {
         net.send('draw', { op: 'decline' }).catch(function () {});
@@ -1170,7 +1232,7 @@
     } else if (hadOffer === them && view.drawOffer !== them) {
       if ($('confirmTitle').textContent.indexOf('offers a draw') >= 0) closeConfirm();
     } else if (hadOffer === o.side && view.drawOffer === null && !view.result && !fresh) {
-      if (remote === local) hint('Your friend declined the draw.');
+      if (remote === local) hint(OppName() + ' declined the draw.');
     }
 
     // results decided on the server (resign, agreed draw)

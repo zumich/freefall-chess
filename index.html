@@ -13,7 +13,7 @@
     <meta property="og:description" content="A chess variant where the board starts empty and every piece drops in from your hand. Play the computer or a friend online.">
     <meta property="og:image" content="https://freefall.sumitshetty.com/assets/logo.png">
     <meta name="twitter:card" content="summary">
-    <link rel="stylesheet" href="css/style.css?v=202612010743">
+    <link rel="stylesheet" href="css/style.css?v=202612010757">
     <script>
         /* apply the saved look before the page paints */
         (function () {
@@ -98,6 +98,7 @@
             <div class="online-box">
                 <h3>Start a game</h3>
                 <p class="muted">You get a code to send to your friend.</p>
+                <input id="createName" class="name-input" maxlength="20" autocomplete="nickname" placeholder="Your name (optional)" aria-label="Your name">
                 <div class="field">
                     <span class="field-label">Play as</span>
                     <div class="seg" data-name="onlineColor">
@@ -111,6 +112,7 @@
             <div class="online-box">
                 <h3>Join a game</h3>
                 <p class="muted">Enter the code your friend sent you.</p>
+                <input id="joinName" class="name-input" maxlength="20" autocomplete="nickname" placeholder="Your name (optional)" aria-label="Your name">
                 <input id="joinCode" class="code-input" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC123" aria-label="Game code">
                 <button id="joinBtn" class="btn primary">Join game</button>
             </div>
@@ -187,8 +189,10 @@
                 <button id="drawBtn" class="btn small" hidden>Offer draw</button>
                 <button id="resignBtn" class="btn small">Resign</button>
             </div>
-            <div class="panel moves-panel">
-                <h3>Moves</h3>
+            <div class="panel moves-panel" id="movesPanel">
+                <h3><button type="button" class="moves-toggle" id="movesToggle" aria-expanded="true" aria-controls="moveList">
+                    <span>Moves</span><span class="moves-last" id="movesLast"></span><span class="chev" aria-hidden="true"></span>
+                </button></h3>
                 <ol id="moveList" class="move-list"></ol>
             </div>
             <button id="lookBtn" class="btn small ghost look-btn">Board and theme</button>
@@ -218,6 +222,12 @@
         <div class="appearance" data-appearance></div>
         <button id="lookDone" class="btn primary">Done</button>
     </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast" role="alert" hidden>
+    <span id="toastText"></span>
+    <button type="button" id="toastClose" class="toast-x" aria-label="Dismiss">&times;</button>
 </div>
 
 <!-- About -->
@@ -269,11 +279,11 @@
     <p class="footer-credit"><span id="pieceCredit"></span></p>
 </footer>
 
-<script>window.FF_VERSION = "202612010743";</script>
-<script src="js/rules.js?v=202612010743"></script>
-<script src="js/engine.js?v=202612010743"></script>
-<script src="js/sound.js?v=202612010743"></script>
-<script src="js/online.js?v=202612010743"></script>
-<script src="js/app.js?v=202612010743"></script>
+<script>window.FF_VERSION = "202612010757";</script>
+<script src="js/rules.js?v=202612010757"></script>
+<script src="js/engine.js?v=202612010757"></script>
+<script src="js/sound.js?v=202612010757"></script>
+<script src="js/online.js?v=202612010757"></script>
+<script src="js/app.js?v=202612010757"></script>
 </body>
 </html>
