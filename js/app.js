@@ -320,8 +320,16 @@
     rv.className = 'reserve';
     var dropTypes = {};
     if (myTurn && isHuman) game.legal.forEach(function (m) { if (F.isDrop(m)) dropTypes[F.dropType(m)] = true; });
+    // every piece type keeps its own slot, so the grid never reshuffles as pieces are dropped
     for (var t = 1; t <= 6; t++) {
-      if (!res[t]) continue;
+      if (!res[t]) {
+        var slot = document.createElement('div');
+        slot.className = 'chip is-empty';
+        slot.style.backgroundImage = bg(t * side);
+        slot.setAttribute('aria-hidden', 'true');
+        rv.appendChild(slot);
+        continue;
+      }
       var chip = document.createElement('button');
       var usable = isHuman && myTurn && dropTypes[t] && !ui.thinking;
       chip.className = 'chip' + (!isHuman ? ' is-static' : usable ? '' : ' is-off') + (ui.sel && ui.sel.kind === 'res' && ui.sel.type === t && isHuman ? ' is-sel' : '');
@@ -337,7 +345,6 @@
       chip.addEventListener('pointerdown', onChipDown);
       rv.appendChild(chip);
     }
-    if (!rv.children.length) { rv.innerHTML = '<span class="strip-phase">Hand empty</span>'; }
     body.appendChild(rv);
 
     var caps = document.createElement('div');
